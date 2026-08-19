@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # Install BugShot into /Applications.
 # Usage:
-#   curl -fsSL https://raw.githubusercontent.com/chenweihong/BugShot/main/install.sh | bash
+#   curl -fsSL https://raw.githubusercontent.com/Luochen-1996/BugShot/main/install.sh | bash
 #   ./install.sh            # from a git clone: download release, else build
 set -euo pipefail
 
-REPO="${BUGSHOT_REPO:-chenweihong/BugShot}"
+REPO="${BUGSHOT_REPO:-Luochen-1996/BugShot}"
 PREFIX="${PREFIX:-/Applications}"
 DEST="$PREFIX/BugShot.app"
 

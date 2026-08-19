@@ -11,7 +11,7 @@ macOS 14+ · USB 线 · 不是相册备份。
 ## 开箱即用
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/chenweihong/BugShot/main/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/Luochen-1996/BugShot/main/install.sh | bash
 ```
 
 装到 `/Applications/BugShot.app` 并打开。接上 iPhone → 解锁 → 点信任 → 屏幕亮着。
@@ -19,7 +19,7 @@ curl -fsSL https://raw.githubusercontent.com/chenweihong/BugShot/main/install.sh
 没有 release 时，从源码装（需要 Xcode）：
 
 ```bash
-git clone https://github.com/chenweihong/BugShot.git
+git clone https://github.com/Luochen-1996/BugShot.git
 cd BugShot
 ./install.sh
 ```
@@ -83,7 +83,7 @@ MIT
 Copy iPhone screenshots to the Mac clipboard as a **bitmap** (PNG + TIFF), so Feishu / Jira / the browser paste the image, not a file path.
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/chenweihong/BugShot/main/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/Luochen-1996/BugShot/main/install.sh | bash
 ```
 
 Plug in the phone, unlock it, tap Trust, keep the screen on. Click **复制最新一张** or press Enter.
