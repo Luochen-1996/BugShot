@@ -5,9 +5,34 @@ struct ContentView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
+        Group {
+            if store.compactChrome {
+                MiniCapsule()
+            } else {
+                fullPanel
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .foregroundStyle(.white)
+        .preferredColorScheme(.dark)
+        .clipShape(
+            RoundedRectangle(
+                cornerRadius: store.compactChrome ? Theme.miniCorner : Theme.windowCorner,
+                style: .continuous
+            )
+        )
+        .overlay(
+            RoundedRectangle(
+                cornerRadius: store.compactChrome ? Theme.miniCorner : Theme.windowCorner,
+                style: .continuous
+            )
+            .strokeBorder(Theme.rim, lineWidth: 1)
+        )
+    }
+
+    private var fullPanel: some View {
         ZStack {
-            VisualBlur(material: .hudWindow, blending: .behindWindow)
-            Color.black.opacity(0.22)
+            PanelSurface()
 
             VStack(spacing: 0) {
                 HeaderBar()
@@ -25,9 +50,6 @@ struct ContentView: View {
                     .allowsHitTesting(false)
             }
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .foregroundStyle(.white)
-        .clipShape(RoundedRectangle(cornerRadius: Theme.windowCorner, style: .continuous))
     }
 }
 
@@ -35,38 +57,54 @@ private struct HeaderBar: View {
     @EnvironmentObject private var store: ShotStore
 
     var body: some View {
-        HStack(spacing: 10) {
-            Button {
-                NSApp.terminate(nil)
-            } label: {
-                Image(systemName: "xmark")
-                    .font(.system(size: 9, weight: .bold))
-                    .foregroundStyle(.white.opacity(0.7))
-                    .frame(width: 20, height: 20)
-                    .background(Circle().fill(.white.opacity(0.10)))
-            }
-            .buttonStyle(PressButtonStyle())
-            .help("退出")
+        ZStack {
+            HStack(spacing: 8) {
+                Button {
+                    NSApp.terminate(nil)
+                } label: {
+                    Image(systemName: "xmark")
+                        .font(.system(size: 9, weight: .bold))
+                        .foregroundStyle(.white.opacity(0.88))
+                        .frame(width: 22, height: 22)
+                        .background(Circle().fill(Theme.fillStrong))
+                }
+                .buttonStyle(PressButtonStyle())
+                .help("退出")
 
-            VStack(alignment: .leading, spacing: 1) {
-                Text("BugShot")
-                    .font(.system(size: 13, weight: .semibold))
-                    .tracking(-0.2)
-                Text("贴到飞书 / Jira")
-                    .font(.system(size: 10, weight: .medium))
-                    .foregroundStyle(Theme.mist)
+                ChromeIcon(
+                    system: store.isPinned ? "pin.fill" : "pin.slash",
+                    active: store.isPinned,
+                    help: store.isPinned ? "取消置顶" : "置顶"
+                ) {
+                    store.togglePin()
+                }
+
+                ChromeIcon(
+                    system: "minus",
+                    help: "迷你"
+                ) {
+                    store.enterMini()
+                }
+
+                Spacer()
+
+                HStack(spacing: 6) {
+                    Text("自动")
+                        .font(.system(size: 11, weight: .medium))
+                        .foregroundStyle(Theme.mist)
+                    Toggle("", isOn: $store.autoCopy)
+                        .toggleStyle(.switch)
+                        .controlSize(.mini)
+                        .labelsHidden()
+                }
+                .onChange(of: store.autoCopy) { _, _ in store.persist() }
+                .help("新截图出现后写入剪贴板")
             }
 
-            Spacer()
-
-            Toggle(isOn: $store.autoCopy) {
-                Text("自动复制")
-                    .font(.system(size: 11, weight: .medium))
-            }
-            .toggleStyle(.switch)
-            .controlSize(.mini)
-            .onChange(of: store.autoCopy) { _, _ in store.persist() }
-            .help("新截图出现后写入剪贴板")
+            Text("BugShot")
+                .font(.system(size: 13, weight: .semibold))
+                .tracking(-0.2)
+                .allowsHitTesting(false)
         }
         .padding(.horizontal, Theme.inset)
         .padding(.bottom, 8)
@@ -92,7 +130,7 @@ private struct StatusLine: View {
             } else if store.phase == .ready {
                 Text("\(store.filteredShots.count) 张")
                     .font(.system(size: 11, weight: .semibold).monospacedDigit())
-                    .foregroundStyle(.white.opacity(0.45))
+                    .foregroundStyle(.white.opacity(0.72))
             }
         }
         .padding(.horizontal, Theme.inset)
@@ -135,7 +173,7 @@ private struct FilterBar: View {
                     .padding(.horizontal, 10)
                     .frame(height: 28)
                     .background(
-                        Capsule().fill(store.screenshotsOnly ? Color.white.opacity(0.16) : Color.white.opacity(0.06))
+                        Capsule().fill(store.screenshotsOnly ? Theme.fillStrong : Theme.fill)
                     )
                     .overlay(
                         Capsule().strokeBorder(Theme.hairline, lineWidth: 1)
@@ -163,7 +201,7 @@ private struct CapsuleSegment: View {
                         .font(.system(size: 11, weight: .semibold))
                         .frame(maxWidth: .infinity)
                         .frame(height: 28)
-                        .foregroundStyle(selection == range ? .white : Theme.mist)
+                        .foregroundStyle(selection == range ? .white : Theme.faint)
                 }
                 .buttonStyle(.plain)
             }
@@ -174,13 +212,13 @@ private struct CapsuleSegment: View {
                 let w = geo.size.width / count
                 let index = CGFloat(TimeRange.allCases.firstIndex(of: selection) ?? 0)
                 Capsule()
-                    .fill(Color.white.opacity(0.14))
+                    .fill(Theme.fillStrong)
                     .frame(width: w - 4, height: 24)
                     .offset(x: w * index + 2, y: 2)
                     .animation(reduceMotion ? nil : Theme.easeOut, value: selection)
             }
         )
-        .background(Capsule().fill(Color.white.opacity(0.06)))
+        .background(Capsule().fill(Theme.fill))
         .overlay(Capsule().strokeBorder(Theme.hairline, lineWidth: 1))
         .frame(maxWidth: .infinity)
     }
@@ -278,6 +316,7 @@ private struct ShotGrid: View {
             .padding(.horizontal, Theme.inset)
             .padding(.bottom, 8)
         }
+        .id(store.gridNonce)
         .scrollIndicators(.never)
     }
 }
@@ -296,8 +335,7 @@ private struct ShotCell: View {
             ZStack(alignment: .bottomLeading) {
                 thumb
                     .frame(maxWidth: .infinity)
-                    .aspectRatio(9 / 19.5, contentMode: .fill)
-                    .clipped()
+                    .aspectRatio(9 / 19.5, contentMode: .fit)
 
                 LinearGradient(
                     colors: [.clear, .black.opacity(0.55)],
@@ -340,7 +378,7 @@ private struct ShotCell: View {
                         .padding(6)
                 }
             }
-            .background(Color.white.opacity(0.06))
+            .background(Color.white.opacity(0.08))
             .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
             .overlay(
                 RoundedRectangle(cornerRadius: 12, style: .continuous)
@@ -356,11 +394,11 @@ private struct ShotCell: View {
         if let image = item.thumbnail {
             Image(nsImage: image)
                 .resizable()
-                .scaledToFill()
+                .scaledToFit()
         } else {
             ZStack {
-                Color.white.opacity(0.04)
-                ProgressView().controlSize(.small)
+                Color.white.opacity(0.08)
+                ProgressView().controlSize(.small).tint(Theme.gold)
             }
         }
     }
@@ -396,9 +434,9 @@ private struct FooterCTA: View {
                 .frame(height: 40)
                 .background(
                     RoundedRectangle(cornerRadius: 12, style: .continuous)
-                        .fill(ctaEnabled ? Theme.gold : Color.white.opacity(0.12))
+                        .fill(ctaEnabled ? Theme.gold : Theme.fillStrong)
                 )
-                .foregroundStyle(ctaEnabled ? Theme.ink : .white.opacity(0.35))
+                .foregroundStyle(ctaEnabled ? Theme.ink : Theme.faint)
             }
             .buttonStyle(PressButtonStyle(enabled: !reduceMotion))
             .disabled(!ctaEnabled)
@@ -406,7 +444,7 @@ private struct FooterCTA: View {
 
             Text("Enter / 空格 · 点缩略图也行")
                 .font(.system(size: 10, weight: .medium))
-                .foregroundStyle(.white.opacity(0.38))
+                .foregroundStyle(Theme.faint)
         }
         .padding(.horizontal, Theme.inset)
         .padding(.bottom, 14)
@@ -446,11 +484,11 @@ private struct CopiedToast: View {
     var body: some View {
         Text(text)
             .font(.system(size: 12, weight: .semibold))
+            .foregroundStyle(Theme.ink)
             .padding(.horizontal, 12)
             .padding(.vertical, 7)
-            .background(.ultraThinMaterial, in: Capsule())
-            .overlay(Capsule().strokeBorder(Theme.hairline, lineWidth: 1))
-            .shadow(color: .black.opacity(0.28), radius: 16, y: 8)
+            .background(Theme.gold, in: Capsule())
+            .shadow(color: .black.opacity(0.35), radius: 16, y: 8)
             .modifier(ToastMotion(animated: animated))
     }
 }
@@ -478,5 +516,85 @@ struct PressButtonStyle: ButtonStyle {
         configuration.label
             .scaleEffect(configuration.isPressed && enabled ? 0.97 : 1)
             .animation(enabled ? Theme.press : nil, value: configuration.isPressed)
+    }
+}
+
+private struct ChromeIcon: View {
+    let system: String
+    var active = false
+    let help: String
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: system)
+                .font(.system(size: 9, weight: .bold))
+                .foregroundStyle(active ? Theme.gold : .white.opacity(0.88))
+                .frame(width: 22, height: 22)
+                .background(Circle().fill(active ? Theme.gold.opacity(0.22) : Theme.fillStrong))
+        }
+        .buttonStyle(PressButtonStyle())
+        .help(help)
+    }
+}
+
+private struct MiniCapsule: View {
+    @EnvironmentObject private var store: ShotStore
+
+    var body: some View {
+        ZStack {
+            PanelSurface()
+
+            HStack(spacing: 8) {
+                ZStack(alignment: .topTrailing) {
+                    if let image = store.filteredShots.first?.thumbnail {
+                        Image(nsImage: image)
+                            .resizable()
+                            .scaledToFit()
+                            .frame(width: 28, height: 28)
+                            .background(Color.white.opacity(0.08))
+                            .clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
+                    } else {
+                        RoundedRectangle(cornerRadius: 7, style: .continuous)
+                            .fill(Theme.fill)
+                            .frame(width: 28, height: 28)
+                    }
+                    Circle()
+                        .fill(dotColor)
+                        .frame(width: 7, height: 7)
+                        .offset(x: 2, y: -2)
+                }
+                .allowsHitTesting(false)
+
+                Spacer(minLength: 0)
+
+                ChromeIcon(
+                    system: store.isPinned ? "pin.fill" : "pin.slash",
+                    active: store.isPinned,
+                    help: store.isPinned ? "取消置顶" : "置顶"
+                ) {
+                    store.togglePin()
+                }
+
+                ChromeIcon(system: "chevron.up", help: "展开") {
+                    store.expand()
+                }
+            }
+            .padding(.horizontal, 10)
+
+            Text("BugShot")
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(.white)
+                .allowsHitTesting(false)
+        }
+    }
+
+    private var dotColor: Color {
+        switch store.phase {
+        case .noDevice: return .white.opacity(0.35)
+        case .deviceLocked: return Color(red: 1, green: 0.72, blue: 0.28)
+        case .cataloging: return Theme.gold
+        case .ready: return Color(red: 0.42, green: 0.86, blue: 0.48)
+        }
     }
 }

@@ -8,7 +8,9 @@ macOS 14+ · USB 线 · 不是相册备份。
 
 [English](#english)
 
-## 开箱即用
+## 安装（不用 Xcode）
+
+**一行命令：**
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/Luochen-1996/BugShot/main/install.sh | bash
@@ -16,13 +18,16 @@ curl -fsSL https://raw.githubusercontent.com/Luochen-1996/BugShot/main/install.s
 
 装到 `/Applications/BugShot.app` 并打开。接上 iPhone → 解锁 → 点信任 → 屏幕亮着。
 
-没有 release 时，从源码装（需要 Xcode）：
+也可以打开 [Releases](https://github.com/Luochen-1996/BugShot/releases/latest)，下载 `BugShot.zip` 或 `BugShot.dmg`，把 App 拖进「应用程序」。
+
+若系统提示「已损坏 / 无法打开」：
 
 ```bash
-git clone https://github.com/Luochen-1996/BugShot.git
-cd BugShot
-./install.sh
+xattr -cr /Applications/BugShot.app
+open /Applications/BugShot.app
 ```
+
+这是未签名包的隔离属性，不是坏了。用上面的 `install.sh` 会自动清掉。
 
 ## 用法
 
@@ -53,15 +58,6 @@ cd BugShot
 
 不备份整库、不删手机里的图、不把照片传到网上。实拍 HEIC 只有点了那张才会取，并转成位图再写剪贴板。
 
-## 从源码构建
-
-```bash
-make install    # 编完装到 /Applications
-make zip        # 打出 dist/BugShot.zip，给别人用
-```
-
-分发包是**未签名**的。`install.sh` 会清掉隔离属性。若你是从浏览器下载 zip：第一次请右键 → 打开。
-
 ## 怎么读相册
 
 走 Image Capture（`ICCameraDevice`），不走 Photos.app，不用 AFC 翻 `/DCIM`。
@@ -71,6 +67,18 @@ make zip        # 打出 dist/BugShot.zip，给别人用
 - 相册根：有 `DCIM` 用 DCIM；否则当前层已是 `YYYYMM__` / `NNNAPPLE` / `NNNMSDCF` 就停。从编号/日期最大的相册往回读，截图够用就停
 
 日志：`~/Library/Logs/BugShot/`
+
+## 从源码构建（仅开发）
+
+改代码才需要 Xcode。日常使用下载 Release 即可。
+
+```bash
+git clone https://github.com/Luochen-1996/BugShot.git
+cd BugShot
+make install    # 编完装到 /Applications
+make zip        # dist/BugShot.zip
+make dmg        # dist/BugShot.dmg，可拖进应用程序
+```
 
 ## License
 
@@ -86,6 +94,10 @@ Copy iPhone screenshots to the Mac clipboard as a **bitmap** (PNG + TIFF), so Fe
 curl -fsSL https://raw.githubusercontent.com/Luochen-1996/BugShot/main/install.sh | bash
 ```
 
-Plug in the phone, unlock it, tap Trust, keep the screen on. Click **复制最新一张** or press Enter.
+No Xcode. Plug in the phone, unlock it, tap Trust, keep the screen on.
 
-Not an album backup. Photos stay on your Mac. MIT licensed.
+Or grab `BugShot.zip` / `BugShot.dmg` from [Releases](https://github.com/Luochen-1996/BugShot/releases/latest) and drop the app into Applications.
+
+If macOS says the app is damaged, run `xattr -cr /Applications/BugShot.app` — that clears Gatekeeper quarantine on this unsigned build.
+
+MIT licensed. Xcode is only for building from source.

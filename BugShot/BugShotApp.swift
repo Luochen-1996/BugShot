@@ -24,6 +24,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if claimExistingInstance() { return }
 
         NSApp.setActivationPolicy(.regular)
+        NSApp.appearance = NSAppearance(named: .darkAqua)
         store.bind()
         DeviceService.shared.start()
 

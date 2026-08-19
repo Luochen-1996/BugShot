@@ -10,10 +10,17 @@ final class ShotStore: ObservableObject {
     @Published var timeRange: TimeRange = .today
     @Published var screenshotsOnly = true
     @Published var autoCopy = true
+    @Published var isPinned = true
+    @Published var isMini = false
+    /// What chrome ContentView actually draws. Stays mini until the window is full-size, so the grid is not born in a 44pt frame.
+    @Published var compactChrome = false
+    @Published var gridNonce = 0
     @Published var isCopying = false
+    var onMiniChange: ((Bool) -> Void)?
     @Published var copiedBanner: String?
     @Published var bannerAnimated = true
     @Published var lastCopiedID: ShotID?
+    @Published var copiedHold = false
 
     private var bannerHide: DispatchWorkItem?
     private var pendingCopy: (ShotID, Bool)?
@@ -29,6 +36,9 @@ final class ShotStore: ObservableObject {
         DeviceService.shared.store = self
         autoCopy = UserDefaults.standard.object(forKey: "autoCopy") as? Bool ?? true
         screenshotsOnly = UserDefaults.standard.object(forKey: "screenshotsOnly") as? Bool ?? true
+        isPinned = UserDefaults.standard.object(forKey: "isPinned") as? Bool ?? true
+        isMini = UserDefaults.standard.object(forKey: "isMini") as? Bool ?? false
+        compactChrome = isMini
         if let raw = UserDefaults.standard.string(forKey: "timeRange"), let range = TimeRange(rawValue: raw) {
             timeRange = range
         }
@@ -38,6 +48,8 @@ final class ShotStore: ObservableObject {
         UserDefaults.standard.set(autoCopy, forKey: "autoCopy")
         UserDefaults.standard.set(screenshotsOnly, forKey: "screenshotsOnly")
         UserDefaults.standard.set(timeRange.rawValue, forKey: "timeRange")
+        UserDefaults.standard.set(isPinned, forKey: "isPinned")
+        UserDefaults.standard.set(isMini, forKey: "isMini")
     }
 
     func resetForDisconnect() {
@@ -47,6 +59,7 @@ final class ShotStore: ObservableObject {
         isCopying = false
         lastCopiedID = nil
         copiedBanner = nil
+        copiedHold = false
         pendingCopy = nil
     }
 
@@ -82,14 +95,58 @@ final class ShotStore: ObservableObject {
 
     func noteCopied(_ id: ShotID, animated: Bool) {
         lastCopiedID = id
+        copiedHold = true
         if let index = shots.firstIndex(where: { $0.shotID == id }) {
             shots[index].copiedPulse += 1
         }
-        showBanner("已复制", animated: animated)
+        if !isMini {
+            showBanner("已复制", animated: animated)
+        }
+        bannerHide?.cancel()
+        let work = DispatchWorkItem { [weak self] in
+            self?.copiedHold = false
+            if self?.isMini == false {
+                self?.copiedBanner = nil
+            }
+        }
+        bannerHide = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.4, execute: work)
         if let pending = pendingCopy {
             pendingCopy = nil
             DeviceService.shared.copyShot(pending.0, triggeredByKeyboard: pending.1)
         }
+    }
+
+    func togglePin() {
+        isPinned.toggle()
+        persist()
+    }
+
+    func enterMini() {
+        compactChrome = true
+        isMini = true
+        persist()
+        onMiniChange?(true)
+    }
+
+    func expand() {
+        isMini = false
+        persist()
+        onMiniChange?(false)
+    }
+
+    func revealFullChrome() {
+        guard !isMini else { return }
+        compactChrome = false
+        hydrateVisibleThumbnails()
+    }
+
+    func hydrateVisibleThumbnails() {
+        gridNonce += 1
+        for index in shots.indices where shots[index].thumbnail == nil {
+            shots[index].thumbnail = CacheStore.shared.loadThumbnail(for: shots[index].shotID)
+        }
+        setVisible(Set(filteredShots.prefix(16).map(\.shotID)))
     }
 
     func noteCopyFailed(_ message: String) {

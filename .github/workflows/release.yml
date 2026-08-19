@@ -16,17 +16,21 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Build unsigned app
-        run: make zip
+        run: make zip dmg
 
-      - name: Upload zip
+      - name: Upload artifacts
         uses: actions/upload-artifact@v4
         with:
           name: BugShot
-          path: dist/BugShot.zip
+          path: |
+            dist/BugShot.zip
+            dist/BugShot.dmg
 
       - name: GitHub Release
         if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
         with:
-          files: dist/BugShot.zip
+          files: |
+            dist/BugShot.zip
+            dist/BugShot.dmg
           generate_release_notes: true
